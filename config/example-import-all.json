@@ -1,0 +1,96 @@
+{
+  "_comment": "Example configuration demonstrating import of all existing resources",
+  "_description": "Use this as a template when you want to use existing AWS Batch infrastructure",
+  "_usage": "Copy this file to config/your-env.json and update the ARNs with your actual resources",
+
+  "projectKey": "my-project",
+  "envName": "import-example",
+  "account": "123456789012",
+  "region": "us-east-1",
+
+  "ecr": {
+    "_description": "Import existing ECR repository",
+    "create": false,
+    "existingArn": "arn:aws:ecr:us-east-1:123456789012:repository/existing-batch-repo",
+    "_instructions": [
+      "To find your ECR repository ARN:",
+      "aws ecr describe-repositories --repository-names YOUR_REPO_NAME --query 'repositories[0].repositoryArn'"
+    ]
+  },
+
+  "batch": {
+    "compute": {
+      "_description": "Import existing compute environment",
+      "create": false,
+      "existingArn": "arn:aws:batch:us-east-1:123456789012:compute-environment/existing-compute-env",
+      "_instructions": [
+        "To find your compute environment ARN:",
+        "aws batch describe-compute-environments --compute-environments YOUR_COMPUTE_ENV_NAME --query 'computeEnvironments[0].computeEnvironmentArn'"
+      ]
+    },
+
+    "jobQueue": {
+      "_description": "Import existing job queue",
+      "create": false,
+      "existingArn": "arn:aws:batch:us-east-1:123456789012:job-queue/existing-job-queue",
+      "_instructions": [
+        "To find your job queue ARN:",
+        "aws batch describe-job-queues --job-queues YOUR_JOB_QUEUE_NAME --query 'jobQueues[0].jobQueueArn'"
+      ]
+    },
+
+    "jobDefinition": {
+      "_description": "Job definition will still be created even when importing other resources",
+      "name": "imported-infrastructure-job",
+      "cpu": 256,
+      "memory": 512,
+      "command": ["python", "/app/main.py"],
+      "environment": {
+        "ENV": "import-example",
+        "LOG_LEVEL": "info",
+        "AWS_DEFAULT_REGION": "us-east-1",
+        "USE_EXISTING_INFRASTRUCTURE": "true"
+      }
+    }
+  },
+
+  "scheduler": {
+    "_description": "Scheduler can be enabled even with imported infrastructure",
+    "enabled": true,
+    "scheduleExpression": "cron(0 6 * * ? *)",
+    "_comment": "Daily at 6 AM UTC",
+    "jobName": "daily-batch-job-on-existing-infra",
+    "retryAttempts": 2
+  },
+
+  "notifications": {
+    "_description": "Notifications work with both new and imported resources",
+    "emails": ["devops@example.com"],
+    "alarmPeriodMinutes": 5,
+    "failedJobsThreshold": 1,
+    "evaluationPeriods": 1
+  },
+
+  "_benefits_of_importing": [
+    "Cost savings by sharing compute environments across projects",
+    "Consistency with existing infrastructure patterns",
+    "Faster deployment since resources already exist",
+    "Ability to add monitoring and job definitions to existing setups"
+  ],
+
+  "_what_gets_created_vs_imported": {
+    "_imported": [
+      "ECR Repository (if create=false)",
+      "Batch Compute Environment (if create=false)", 
+      "Batch Job Queue (if create=false)"
+    ],
+    "_always_created": [
+      "Job Definition (always created with your specifications)",
+      "IAM Roles (Job Role and Execution Role)",
+      "CloudWatch Log Group",
+      "SNS Topic and subscriptions",
+      "CloudWatch Alarms",
+      "EventBridge Rules (if scheduler enabled)"
+    ]
+  }
+}

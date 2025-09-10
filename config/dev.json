@@ -1,0 +1,170 @@
+{
+  "_comment": "AWS Batch CDK Stack Configuration for Development Environment",
+  "_description": "This configuration defines all settings for deploying AWS Batch infrastructure",
+
+  "projectKey": "my-project",
+  "envName": "dev",
+  "account": "733266377163",
+  "region": "us-east-1",
+
+  "ecr": {
+    "_description": "ECR repository configuration - choose create OR import existing",
+    "create": true,
+    "repoName": "my-project-batch-jobs",
+    "_alternativeConfig": {
+      "_comment": "To use existing ECR repository, set create=false and provide existingArn",
+      "create": false,
+      "existingArn": "arn:aws:ecr:us-east-1:123456789012:repository/existing-repo"
+    }
+  },
+
+  "batch": {
+    "_description": "AWS Batch infrastructure configuration",
+
+    "compute": {
+      "_description": "Compute environment configuration - choose create OR import existing",
+      "create": true,
+      "type": "FARGATE",
+      "_typeOptions": ["FARGATE", "FARGATE_SPOT"],
+      "maxvCpus": 256,
+      "_maxvCpusNote": "Maximum vCPUs for the compute environment (adjust based on workload)",
+      "vpcId": "vpc-0123456789abcdef0",
+      "_vpcNote": "VPC ID where compute environment will be deployed",
+      "subnetIds": ["subnet-0123456789abcdef0", "subnet-0123456789abcdef1"],
+      "_subnetNote": "Private subnet IDs for compute environment (recommended for security)",
+      "securityGroupIds": ["sg-0123456789abcdef0"],
+      "_securityGroupNote": "Security group IDs for compute environment",
+      "_alternativeConfig": {
+        "_comment": "To use existing compute environment, set create=false and provide existingArn",
+        "create": false,
+        "existingArn": "arn:aws:batch:us-east-1:123456789012:compute-environment/existing-compute-env"
+      }
+    },
+
+    "jobQueue": {
+      "_description": "Job queue configuration - choose create OR import existing",
+      "create": true,
+      "priority": 1,
+      "_priorityNote": "Higher numbers = higher priority (1-1000)",
+      "_alternativeConfig": {
+        "_comment": "To use existing job queue, set create=false and provide existingArn",
+        "create": false,
+        "existingArn": "arn:aws:batch:us-east-1:123456789012:job-queue/existing-job-queue"
+      }
+    },
+
+    "jobDefinition": {
+      "_description": "Job definition configuration for container specifications",
+      "name": "my-batch-job",
+      "_nameNote": "Name for the job definition (will be used in job submissions)",
+      "cpu": 256,
+      "_cpuOptions": [256, 512, 1024, 2048, 4096],
+      "_cpuNote": "CPU units (1 vCPU = 1024 units)",
+      "memory": 512,
+      "_memoryNote": "Memory in MiB - must be compatible with CPU selection",
+      "_memoryRanges": {
+        "256_cpu": "512-2048 MiB",
+        "512_cpu": "1024-4096 MiB",
+        "1024_cpu": "2048-8192 MiB",
+        "2048_cpu": "4096-16384 MiB",
+        "4096_cpu": "8192-30720 MiB"
+      },
+      "command": ["echo", "Hello World"],
+      "_commandNote": "Command array to execute in container (override container CMD)",
+      "environment": {
+        "_description": "Environment variables for the job container",
+        "ENV": "dev",
+        "LOG_LEVEL": "info",
+        "AWS_DEFAULT_REGION": "us-east-1",
+        "_exampleVars": {
+          "DATABASE_URL": "postgresql://...",
+          "API_KEY": "use-secrets-manager-for-sensitive-data",
+          "BATCH_SIZE": "100"
+        }
+      }
+    }
+  },
+
+  "scheduler": {
+    "_description": "EventBridge scheduler for automatic job execution (optional)",
+    "enabled": false,
+    "_enabledNote": "Set to true to enable scheduled job execution",
+    "_whenEnabled": {
+      "enabled": true,
+      "scheduleExpression": "rate(1 hour)",
+      "_scheduleExpressionExamples": [
+        "rate(5 minutes)",
+        "rate(1 hour)",
+        "rate(1 day)",
+        "cron(0 12 * * ? *)",
+        "cron(15 10 ? * 6L 2002-2005)"
+      ],
+      "jobName": "scheduled-batch-job",
+      "_jobNameNote": "Name prefix for scheduled job instances",
+      "retryAttempts": 3,
+      "_retryAttemptsNote": "Number of retry attempts for failed jobs (0-10)"
+    }
+  },
+
+  "notifications": {
+    "_description": "Failure notification and monitoring configuration",
+    "emails": ["devops@example.com", "alerts@example.com"],
+    "_emailsNote": "Email addresses to receive failure notifications",
+    "alarmPeriodMinutes": 5,
+    "_alarmPeriodNote": "CloudWatch alarm evaluation period in minutes",
+    "failedJobsThreshold": 1,
+    "_thresholdNote": "Number of failed jobs to trigger alarm",
+    "evaluationPeriods": 1,
+    "_evaluationPeriodsNote": "Number of periods to evaluate before triggering alarm (optional, defaults to 1)"
+  },
+
+  "_examples": {
+    "_description": "Example configurations for different scenarios",
+
+    "productionConfig": {
+      "_comment": "Example production configuration with higher resources",
+      "projectKey": "my-project",
+      "envName": "prod",
+      "account": "123456789012",
+      "region": "us-east-1",
+      "batch": {
+        "compute": {
+          "type": "FARGATE",
+          "maxvCpus": 1000
+        },
+        "jobDefinition": {
+          "cpu": 1024,
+          "memory": 2048
+        }
+      },
+      "scheduler": {
+        "enabled": true,
+        "scheduleExpression": "cron(0 2 * * ? *)",
+        "retryAttempts": 5
+      },
+      "notifications": {
+        "alarmPeriodMinutes": 1,
+        "failedJobsThreshold": 1,
+        "evaluationPeriods": 2
+      }
+    },
+
+    "importExistingResourcesConfig": {
+      "_comment": "Example configuration using all existing resources",
+      "ecr": {
+        "create": false,
+        "existingArn": "arn:aws:ecr:us-east-1:123456789012:repository/existing-repo"
+      },
+      "batch": {
+        "compute": {
+          "create": false,
+          "existingArn": "arn:aws:batch:us-east-1:123456789012:compute-environment/existing-compute"
+        },
+        "jobQueue": {
+          "create": false,
+          "existingArn": "arn:aws:batch:us-east-1:123456789012:job-queue/existing-queue"
+        }
+      }
+    }
+  }
+}

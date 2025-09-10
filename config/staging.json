@@ -1,0 +1,68 @@
+{
+  "_comment": "AWS Batch CDK Stack Configuration for Staging Environment",
+  "_description": "Staging configuration with production-like settings for testing",
+
+  "projectKey": "my-project",
+  "envName": "staging",
+  "account": "123456789012",
+  "region": "us-east-1",
+
+  "ecr": {
+    "_description": "Use existing ECR repository shared with production",
+    "create": false,
+    "existingArn": "arn:aws:ecr:us-east-1:123456789012:repository/my-project-batch-jobs-prod"
+  },
+
+  "batch": {
+    "compute": {
+      "_description": "Create dedicated staging compute environment",
+      "create": true,
+      "type": "FARGATE_SPOT",
+      "_comment": "Use SPOT instances for cost savings in staging",
+      "maxvCpus": 512,
+      "vpcId": "vpc-staging123",
+      "subnetIds": ["subnet-staging1", "subnet-staging2"],
+      "securityGroupIds": ["sg-staging123"]
+    },
+
+    "jobQueue": {
+      "_description": "Create staging job queue with lower priority",
+      "create": true,
+      "priority": 5
+    },
+
+    "jobDefinition": {
+      "name": "staging-batch-job",
+      "cpu": 512,
+      "memory": 1024,
+      "command": ["/app/run-staging-job.sh"],
+      "environment": {
+        "ENV": "staging",
+        "LOG_LEVEL": "debug",
+        "AWS_DEFAULT_REGION": "us-east-1",
+        "ENABLE_METRICS": "true",
+        "BATCH_SIZE": "250",
+        "DATABASE_URL": "postgresql://staging-db:5432/myapp"
+      }
+    }
+  },
+
+  "scheduler": {
+    "_description": "Enable scheduling for integration testing",
+    "enabled": true,
+    "scheduleExpression": "rate(2 hours)",
+    "_comment": "Run every 2 hours for continuous integration testing",
+    "jobName": "staging-integration-test",
+    "retryAttempts": 3
+  },
+
+  "notifications": {
+    "_description": "Staging alerts with relaxed thresholds",
+    "emails": ["staging-alerts@example.com", "qa-team@example.com"],
+    "alarmPeriodMinutes": 10,
+    "_comment": "Longer period to reduce noise in staging",
+    "failedJobsThreshold": 2,
+    "_comment": "Allow more failures before alerting in staging",
+    "evaluationPeriods": 2
+  }
+}

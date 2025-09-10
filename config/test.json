@@ -1,0 +1,50 @@
+{
+  "_comment": "Test configuration for cdk-nag validation - uses import mode to avoid VPC lookups",
+  
+  "projectKey": "test-project",
+  "envName": "test",
+  "account": "123456789012",
+  "region": "us-east-1",
+
+  "ecr": {
+    "create": false,
+    "existingArn": "arn:aws:ecr:us-east-1:123456789012:repository/test-repo"
+  },
+
+  "batch": {
+    "compute": {
+      "create": false,
+      "existingArn": "arn:aws:batch:us-east-1:123456789012:compute-environment/test-compute-env"
+    },
+
+    "jobQueue": {
+      "create": false,
+      "existingArn": "arn:aws:batch:us-east-1:123456789012:job-queue/test-job-queue"
+    },
+
+    "jobDefinition": {
+      "name": "test-batch-job",
+      "cpu": 256,
+      "memory": 512,
+      "command": ["echo", "Hello World"],
+      "environment": {
+        "ENV": "test",
+        "LOG_LEVEL": "info"
+      }
+    }
+  },
+
+  "scheduler": {
+    "enabled": true,
+    "scheduleExpression": "rate(1 hour)",
+    "jobName": "test-scheduled-job",
+    "retryAttempts": 1
+  },
+
+  "notifications": {
+    "emails": ["test@example.com"],
+    "alarmPeriodMinutes": 5,
+    "failedJobsThreshold": 1,
+    "evaluationPeriods": 1
+  }
+}

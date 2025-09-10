@@ -1,0 +1,58 @@
+{
+  "_comment": "AWS Batch CDK Stack Configuration for Production Environment",
+  "_description": "Production configuration with higher resources and stricter monitoring",
+
+  "projectKey": "my-project",
+  "envName": "prod",
+  "account": "123456789012",
+  "region": "us-east-1",
+
+  "ecr": {
+    "create": true,
+    "repoName": "my-project-batch-jobs-prod"
+  },
+
+  "batch": {
+    "compute": {
+      "create": true,
+      "type": "FARGATE",
+      "maxvCpus": 1000,
+      "vpcId": "vpc-prod12345",
+      "subnetIds": ["subnet-prod1234", "subnet-prod5678"],
+      "securityGroupIds": ["sg-prod1234"]
+    },
+
+    "jobQueue": {
+      "create": true,
+      "priority": 10
+    },
+
+    "jobDefinition": {
+      "name": "production-batch-job",
+      "cpu": 1024,
+      "memory": 2048,
+      "command": ["/app/run-production-job.sh"],
+      "environment": {
+        "ENV": "prod",
+        "LOG_LEVEL": "warn",
+        "AWS_DEFAULT_REGION": "us-east-1",
+        "ENABLE_METRICS": "true",
+        "BATCH_SIZE": "500"
+      }
+    }
+  },
+
+  "scheduler": {
+    "enabled": true,
+    "scheduleExpression": "cron(0 2 * * ? *)",
+    "jobName": "nightly-production-job",
+    "retryAttempts": 5
+  },
+
+  "notifications": {
+    "emails": ["production-alerts@example.com", "devops-oncall@example.com"],
+    "alarmPeriodMinutes": 1,
+    "failedJobsThreshold": 1,
+    "evaluationPeriods": 2
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "_comment": "Minimal configuration example for quick setup",
+  "_description": "This is the simplest possible configuration to get started",
+  "_usage": "Copy this file to config/your-env.json and update the required values",
+
+  "projectKey": "my-project",
+  "envName": "minimal",
+  "account": "123456789012",
+  "region": "us-east-1",
+
+  "_required_updates": [
+    "Update 'account' with your AWS account ID",
+    "Update 'region' with your preferred AWS region", 
+    "Update VPC and subnet IDs below with your actual values",
+    "Update security group ID with your actual value",
+    "Update email address for notifications"
+  ],
+
+  "ecr": {
+    "create": true,
+    "repoName": "my-batch-jobs"
+  },
+
+  "batch": {
+    "compute": {
+      "create": true,
+      "type": "FARGATE",
+      "maxvCpus": 256,
+      "vpcId": "vpc-REPLACE_WITH_YOUR_VPC_ID",
+      "subnetIds": ["subnet-REPLACE_WITH_SUBNET_1", "subnet-REPLACE_WITH_SUBNET_2"],
+      "securityGroupIds": ["sg-REPLACE_WITH_YOUR_SECURITY_GROUP"]
+    },
+
+    "jobQueue": {
+      "create": true,
+      "priority": 1
+    },
+
+    "jobDefinition": {
+      "name": "hello-world-job",
+      "cpu": 256,
+      "memory": 512,
+      "command": ["echo", "Hello from AWS Batch!"],
+      "environment": {
+        "ENV": "minimal"
+      }
+    }
+  },
+
+  "scheduler": {
+    "enabled": false,
+    "_comment": "Disabled for minimal setup - enable later if needed"
+  },
+
+  "notifications": {
+    "emails": ["REPLACE_WITH_YOUR_EMAIL@example.com"],
+    "alarmPeriodMinutes": 5,
+    "failedJobsThreshold": 1
+  },
+
+  "_next_steps": [
+    "1. Update all REPLACE_WITH_* values above",
+    "2. Run: npm run synth -- -c env=minimal",
+    "3. Review the generated CloudFormation template",
+    "4. Run: npm run deploy -- -c env=minimal",
+    "5. Test by submitting a job through AWS Console or CLI"
+  ],
+
+  "_how_to_find_vpc_info": [
+    "VPC ID: aws ec2 describe-vpcs --query 'Vpcs[*].[VpcId,Tags[?Key==`Name`].Value|[0]]'",
+    "Subnets: aws ec2 describe-subnets --filters 'Name=vpc-id,Values=YOUR_VPC_ID' --query 'Subnets[*].[SubnetId,AvailabilityZone,CidrBlock]'",
+    "Security Groups: aws ec2 describe-security-groups --filters 'Name=vpc-id,Values=YOUR_VPC_ID' --query 'SecurityGroups[*].[GroupId,GroupName,Description]'"
+  ]
+}
